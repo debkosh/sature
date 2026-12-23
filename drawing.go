@@ -35,11 +35,11 @@ type Step struct {
 	StripDim float64      `json:"strip,omitempty"`
 }
 
-// Stop is a colour, or a strength, at a place from 0 to 1 along a gradient.
+// Stop is a colour, or in a curtain a strength, at a place from 0 to 1 along a gradient.
 type Stop struct {
 	At    float64 `json:"at"`
 	Color string  `json:"color,omitempty"`
-	Alpha float64 `json:"alpha"`
+	Alpha float64 `json:"alpha,omitempty"`
 }
 
 func hexf(c rgbf) string {
@@ -67,7 +67,7 @@ func (s *Scene) Describe(l Look, v View, dark bool, sky Sky) (d Drawing, err err
 	ease := func(p, q rgbf) (list []Stop) {
 		for i := range 9 {
 			t := float32(i) / 8
-			list = append(list, Stop{r2(float64(t)), hexf(mix(p, q, smooth(0, 1, t))), 1})
+			list = append(list, Stop{At: r2(float64(t)), Color: hexf(mix(p, q, smooth(0, 1, t)))})
 		}
 		return list
 	}
@@ -89,7 +89,7 @@ func (s *Scene) Describe(l Look, v View, dark bool, sky Sky) (d Drawing, err err
 			var stops []Stop
 			for i := range 17 {
 				at := float64(i) / 16
-				stops = append(stops, Stop{r2(at), hexf(l[min(len(l)-1, int(at*float64(len(l))))]), 1})
+				stops = append(stops, Stop{At: r2(at), Color: hexf(l[min(len(l)-1, int(at*float64(len(l))))])})
 			}
 			add(Step{Do: "wash", Stops: stops})
 		case glow:
@@ -102,7 +102,7 @@ func (s *Scene) Describe(l Look, v View, dark bool, sky Sky) (d Drawing, err err
 			if l.mistY == l.mistY {
 				add(Step{Do: "land", Points: top, From: Y(float64(l.mistY)), To: Y(float64(l.mistY + l.depth)), Stops: ease(l.base, l.mist)})
 			} else {
-				add(Step{Do: "crest", Points: top, R: Y(float64(l.depth)), Stops: ease(l.base, l.mist)})
+				add(Step{Do: "crest", Points: top, R: Y(float64(l.depth)), Stops: ease(l.base, l.mist), StripDim: 0.5})
 			}
 			if l.capTo != nil {
 				low := outline(func(x int) float32 { return max(l.top[x], l.capTo[x]) })
