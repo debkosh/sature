@@ -1,7 +1,7 @@
 package sature
 
 // Set is a ready-made look: a colour for each part, five at most, a scene taking as many as it
-// has. For a landscape they are the sky, the land, the sun and the moon.
+// has. For a landscape they are the sky, the land, the sun, the moon and one more.
 type Set struct {
 	Colours []string
 	Strong  bool
@@ -62,7 +62,7 @@ func Sets(round int) []Set {
 func (s *Scene) Swatches(l Look, dark bool) []string {
 	tones := [][2]float64{{.95, .34}, {.84, .5}, {.84, .5}, {.84, .5}, {.84, .5}}
 	if s.HasSky() {
-		tones = [][2]float64{{.88, .45}, {.73, .36}, {.84, .8}, {.93, .93}}
+		tones = [][2]float64{{.88, .45}, {.73, .36}, {.84, .8}, {.93, .93}, {.84, .5}}
 	}
 	list := make([]string, len(s.Colours))
 	for i := range list {

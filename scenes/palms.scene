@@ -1,0 +1,23 @@
+<!-- Palms leaning over still water in the evening. -->
+<scene name="Backwaters" order="15">
+  <colour slot="c0" label="Low sky" value="#d9a58a"/>
+  <colour slot="c2" label="Palms" value="#3f6656"/>
+  <colour slot="c1" label="Sun" value="#f6c27c"/>
+  <colour slot="c3" label="Moon" value="#f6c27c"/>
+  <colour slot="c5" label="High sky" value="#5d62a0"/>
+
+  <sky when="dark" top="c5 -3" bottom="c5 +3.2 from sky.top" horizon="62"/>
+  <glow when="dark" x="50" y="62" r="46" fill="c0 +2.6 from sky" strength="0.5"/>
+  <sky when="light" top="c5 -2.2" bottom="c0 +3 from sky.top" horizon="62"/>
+  <stars when="night dark" count="30" fill="c3 +9 from sky" bottom="40"/>
+  <sun r="4" fill="c1 +3 from sky" glow="0.55" low="58" high="18"/>
+  <moon r="2.8" fill="c3 +9 from sky" glow="0.3" low="58" high="20"/>
+  <ridge y="59" amp="1.8" scale="12" octaves="3" trees="round" treeSize="3" cover="0.8" fill="c2 -1.4 from sky" haze="0.5" depth="6"/>
+  <ridge at="100 | 67" line="-86,64 -60,61 -30,58.6 0,57" y="50" amp="0.7" scale="6" octaves="3" fill="c2 -5 from sky"/>
+  <palms y="61" stand="97,34,-0.3 90,25,-0.42 82,29,0.16 73,19,-0.3 | 65.5,34,-0.3 62,26,-0.3 56,18,-0.2" fill="c2 -5 from sky"/>
+  <ridge at="0 | 33" line="-10,60 10,61.4 30,64" y="50" amp="0.6" scale="5" octaves="3" fill="c2 -6 from sky"/>
+  <palms y="62" stand="5,31,0.34 12,21,0.26 | 34,30,0.3 38,20,0.2" fill="c2 -6 from sky"/>
+  <water y="63.5" fill="c2 -2 from sky" tint="0.4" ripple="0.5"/>
+  <move shape="canoe" when="day" y="69" size="8" seconds="95" start="0.55" fill="c2 -7 from sky"/>
+  <move shape="fireflies" when="night" count="9" size="3" top="46" bottom="62" seconds="7" fill="c1 +9 from sky"/>
+</scene>

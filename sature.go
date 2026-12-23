@@ -28,6 +28,16 @@ type node struct {
 	Kids    []node     `xml:",any"`
 }
 
+// in is the element with its attributes as a phone's page has them, or as any other has.
+func (n *node) in(tall bool) *node {
+	m := *n
+	m.Attrs = append([]xml.Attr(nil), n.Attrs...)
+	for i := range m.Attrs {
+		m.Attrs[i].Value = pick(m.Attrs[i].Value, tall)
+	}
+	return &m
+}
+
 func (n *node) attr(k string) string {
 	for _, a := range n.Attrs {
 		if a.Name.Local == k {
@@ -164,19 +174,21 @@ type badScene string
 
 // Draw is the view of the scene, as RGBA bytes.
 func (s *Scene) Draw(l Look, v View, dark bool, sky Sky) (px []byte, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			b, ok := r.(badScene)
-			if !ok {
-				panic(r)
-			}
-			err = fmt.Errorf("scene %s: %s", s.ID, string(b))
-		}
-	}()
-	b := newBuilder(s, l, v.W, v.H, dark, sky)
-	b.arc, b.small = v.Arc, v.Small
-	b.run()
+	defer func() { err = bad(s, recover(), err) }()
+	b := newBuilder(s, l, v, dark, sky)
+	b.each(b.element)
 	return render(b.out, v.H, v.X0, v.X1, b.seed, s.grain), nil
+}
+
+// bad is what a scene file has wrong, found while drawing it.
+func bad(s *Scene, r any, err error) error {
+	if r == nil {
+		return err
+	}
+	if b, ok := r.(badScene); ok {
+		return fmt.Errorf("scene %s: %s", s.ID, string(b))
+	}
+	panic(r)
 }
 
 type builder struct {
@@ -197,6 +209,7 @@ type builder struct {
 	key    uint32
 	arc    [2]float64
 	small  bool
+	tall   bool     // a phone's page
 	behind gradient // the sky, a colour a row
 	fw, fh float64
 }
@@ -214,8 +227,9 @@ func hash(s string) uint32 {
 	return fmix(h)
 }
 
-func newBuilder(s *Scene, l Look, w, h int, dark bool, sky Sky) *builder {
-	b := &builder{s: s, w: w, h: h, fw: float64(w), fh: float64(h), u: float64(h) / 100, dark: dark, sky: sky, seed: hash(seed), page: "#ffffff", named: map[string]string{}}
+func newBuilder(s *Scene, l Look, v View, dark bool, sky Sky) *builder {
+	w, h := v.W, v.H
+	b := &builder{s: s, w: w, h: h, fw: float64(w), fh: float64(h), u: float64(h) / 100, dark: dark, sky: sky, arc: v.Arc, small: v.Small, tall: v.X1-v.X0 < v.H*3/4, seed: hash(seed), page: "#ffffff", named: map[string]string{}}
 	scheme := "light"
 	if dark {
 		scheme, b.page = "dark", "#1c1d20"
@@ -232,9 +246,10 @@ func newBuilder(s *Scene, l Look, w, h int, dark bool, sky Sky) *builder {
 	return b
 }
 
-func (b *builder) run() {
+// each calls do for every element that shows, as often as it repeats.
+func (b *builder) each(do func(e *node)) {
 	for k := range b.s.elements {
-		e := &b.s.elements[k]
+		e := b.s.elements[k].in(b.tall)
 		if !b.shows(e.attr("when")) {
 			continue
 		}
@@ -249,7 +264,7 @@ func (b *builder) run() {
 				b.t = float64(i) / float64(n-1)
 			}
 			b.key = uint32(k*1009 + i*77)
-			b.element(e)
+			do(e)
 		}
 	}
 }
@@ -406,6 +421,16 @@ func (b *builder) element(e *node) {
 		b.mesh(e)
 	case "contours":
 		b.contours(e)
+	case "move": // over the picture, never in it (move.go)
+	case "water":
+		b.out = append(b.out, &water{under: append([]layer(nil), b.out...), y: b.y(e, "y", 60), c: okOf(b.colour(e.attr("fill"))).rgb(),
+			tint: float32(b.n(e, "tint", 0.2)), ripple: float32(b.n(e, "ripple", 0.5)), u: float32(b.u), key: b.rng.key + b.key, w: b.w, h: b.h, squash: float32(b.n(e, "squash", 1))})
+	case "aurora":
+		b.aurora(e)
+	case "trunks":
+		b.trunks(e)
+	case "palms":
+		b.palms(e)
 	default:
 		panic(badScene("no element <" + name + ">"))
 	}
@@ -478,12 +503,20 @@ func (b *builder) ridge(e *node) {
 	ph := b.rng.next() * 2 * math.Pi
 	k := b.rng.key + b.key
 	top := make([]float32, b.w)
+	line, mid := b.line(e), b.n(e, "at", 50)/100*b.fw
 	for x := range top {
 		nz := fbm(k, float64(x)/scale, oct, gain)
 		if peaks {
 			nz = 1 - math.Abs(nz*2-1)
 		}
+		base := base
+		if line != nil {
+			base = line((float64(x)-mid)/b.u) * float32(b.u)
+		}
 		top[x] = base - amp*float32((nz-0.5)*2) - swell*float32(math.Sin(float64(float32(x)/length*2)*math.Pi+ph))
+	}
+	if e.attr("puffs") == "true" { // cloud tops: heaps of round puffs, big in the middle of each heap
+		b.puffs(top, b.u*b.n(e, "puff", 6), k)
 	}
 	fill := b.colour(e.attr("fill"))
 	var round shapes
@@ -499,7 +532,17 @@ func (b *builder) ridge(e *node) {
 	if v := e.attr("mist"); v != "" {
 		mist = base + float32(b.num(v)*b.u)
 	}
-	b.out = append(b.out, (&ridge{top: top, base: okOf(fill).rgb(), mist: okOf(low).rgb(), depth: b.us(e, "depth", 10),
+	var capTo []float32
+	var snow rgbf
+	if v := e.attr("snow"); v != "" {
+		snow, capTo = okOf(b.colour(v)).rgb(), make([]float32, b.w)
+		to := b.y(e, "snowTo", 40)
+		for x := range capTo {
+			nz := fbm(k+31, float64(x)/(2.2*b.u), 4, 0.55)
+			capTo[x] = to + float32((math.Abs(nz*2-1)-0.3)*b.n(e, "snowRough", 9)*b.u)
+		}
+	}
+	b.out = append(b.out, (&ridge{cap: snow, capTo: capTo, top: top, base: okOf(fill).rgb(), mist: okOf(low).rgb(), depth: b.us(e, "depth", 10),
 		shadow: float32(b.n(e, "shadow", 0)), shadowLen: b.us(e, "shadowLen", 3), mistY: mist}).ready())
 	if len(round) > 0 {
 		b.out = append(b.out, round)
@@ -625,4 +668,158 @@ func (b *builder) contours(e *node) {
 		l.g[i] = float32(perlin2(k, wx, wy)*0.75+perlin2(k+1, (wx*0.8-wy*0.6)*2.1, (wx*0.6+wy*0.8)*2.1)*0.25) * levels
 	}
 	b.out = append(b.out, l)
+}
+
+func (b *builder) puffs(top []float32, size float64, k uint32) {
+	was := append([]float32(nil), top...)
+	r := newRng(k)
+	for x := -size; x < b.fw+size; {
+		heap := math.Max(0, fbm(k+7, x/(size*7), 2, 0.4)-0.3) * 2.2
+		rad := size * (0.3 + heap*(0.6+0.5*r.next()))
+		cx, cy := x, float64(was[min(b.w-1, max(0, int(x)))])-heap*size*0.9*r.next()
+		for px := max(0, int(cx-rad)); px <= min(b.w-1, int(cx+rad)); px++ {
+			d := float64(px) - cx
+			top[px] = min(top[px], float32(cy-math.Sqrt(math.Max(0, rad*rad-d*d))))
+		}
+		x += rad * (0.45 + 0.5*r.next())
+	}
+}
+
+// line is a skyline drawn by hand: points x,y with x in u from at and y in u from the top,
+// joined by a smooth curve, or straight lines with join="straight". Past its ends it goes on level.
+func (b *builder) line(e *node) func(x float64) float32 {
+	v := e.attr("line")
+	if v == "" {
+		return nil
+	}
+	var xs, ys []float64
+	for _, p := range strings.Fields(v) {
+		x, y, _ := strings.Cut(p, ",")
+		xs, ys = append(xs, b.num(x)), append(ys, b.num(y))
+	}
+	straight := e.attr("join") == "straight"
+	return func(x float64) float32 {
+		if x <= xs[0] {
+			return float32(ys[0])
+		}
+		for i := 1; i < len(xs); i++ {
+			if x <= xs[i] {
+				f := (x - xs[i-1]) / (xs[i] - xs[i-1])
+				if !straight {
+					f = f * f * (3 - 2*f)
+				}
+				return float32(ys[i-1] + (ys[i]-ys[i-1])*f)
+			}
+		}
+		return float32(ys[len(ys)-1])
+	}
+}
+
+func (b *builder) aurora(e *node) {
+	n := int(b.n(e, "curtains", 3))
+	l := &aurora{tall: b.us(e, "tall", 34), a: float32(b.n(e, "strength", 0.6))}
+	p, q := okOf(b.colour(e.attr("fill"))), okOf(b.colour(e.attr("to")))
+	y := b.y(e, "y", 40)
+	for k := range n {
+		key := b.rng.key + b.key + uint32(k)*97
+		foot, light := make([]float32, b.w), make([]float32, b.w)
+		for x := range foot {
+			fx := float64(x) / b.u
+			foot[x] = y - float32(k)*l.tall*0.28 - float32((fbm(key, fx/44, 2, 0.4)-0.5)*46*b.u)
+			streak := 0.55 + 0.45*fbm(key+5, fx/1.6, 3, 0.6)
+			part := float64(smooth(0.36, 0.62, float32(fbm(key+11, fx/36, 2, 0.4))))
+			light[x] = float32(streak * part)
+		}
+		l.foot, l.light = append(l.foot, foot), append(l.light, light)
+		f := 0.0
+		if n > 1 {
+			f = float64(k) / float64(n-1)
+		}
+		l.c = append(l.c, p.mix(q, f*f).rgb())
+	}
+	b.out = append(b.out, l)
+}
+
+// trunks are birches: tall stems leaning a little, with short dark marks on the bark.
+func (b *builder) trunks(e *node) {
+	c, mark := okOf(b.colour(e.attr("fill"))).rgb(), okOf(b.colour(e.attr("marks"))).rgb()
+	gap, wide, foot := b.us(e, "gap", 14), b.us(e, "width", 2), b.y(e, "y", 90)
+	var list shapes
+	for x := float32(b.rng.next()) * gap; x < float32(b.w)+gap; x += gap * (0.5 + float32(b.rng.next())) {
+		w, lean, bend := wide*(0.7+0.6*float32(b.rng.next())), (float32(b.rng.next())-0.5)*0.12, (float32(b.rng.next())-0.5)*0.05
+		y1, x := foot+float32(b.rng.next())*3*float32(b.u), x
+		at := func(py float32) (float32, float32) {
+			t := (y1 - py) / float32(b.h)
+			return x + (lean*t+bend*float32(math.Sin(float64(t)*5)))*float32(b.h), w * (0.5 - 0.22*t)
+		}
+		reach := float32(b.h)*0.16 + w
+		list = append(list, shape{x - reach, 0, x + reach, y1, c, 1, 0.6, func(px, py float32) float32 {
+			cx, hw := at(py)
+			return max(max(px-cx, cx-px)-hw, py-y1)
+		}})
+		if a := float32(b.n(e, "bark", 0.7)); a > 0 {
+			for y := float32(b.rng.next()) * 4 * float32(b.u); y < y1; y += (1.5 + 7*float32(b.rng.next()*b.rng.next())) * float32(b.u) {
+				cx, hw := at(y)
+				side := float32(1)
+				if b.rng.next() < 0.5 {
+					side = -1
+				}
+				long, thick := hw*(0.5+1.1*float32(b.rng.next())), max(0.5, w*0.07*(0.6+float32(b.rng.next())))
+				ex := cx + side*hw
+				y := y
+				list = append(list, shape{cx - hw, y - thick*2, cx + hw, y + thick*2, mark, a, 0.6, func(px, py float32) float32 {
+					m, k := at(py)
+					in := max(px-m, m-px) - k
+					qx, qy := (px-ex)/long, (py-y)/thick
+					return max(in, (sqrt(qx*qx+qy*qy)-1)*thick)
+				}})
+			}
+		}
+	}
+	b.out = append(b.out, list)
+}
+
+// palms lean over from their feet on the line y: a curved stem and a crown of drooping fronds.
+func (b *builder) palms(e *node) {
+	c := okOf(b.colour(e.attr("fill"))).rgb()
+	u := float32(b.u)
+	var list shapes
+	for _, v := range strings.Fields(e.attr("stand")) { // each at,height,lean
+		p := split(v)
+		x, tall, lean := float32(b.num(p[0])/100*b.fw), float32(b.num(p[1]))*u, float32(b.num(p[2]))
+		y0 := b.y(e, "y", 70)
+		hx, hy := x+lean*tall, y0-tall
+		list = append(list, shape{min(x, hx) - u, hy, max(x, hx) + u, y0, c, 1, 0.6, func(px, py float32) float32 {
+			t := clamp((y0-py)/tall, 0, 1)
+			cx := x + lean*tall*t*t
+			return max(max(px-cx, cx-px)-tall*(0.022-0.011*t), max(py-y0, hy-py))
+		}})
+		n := 9
+		for i := range n {
+			ang := float64(i)/float64(n)*2*math.Pi + b.rng.next()*0.4
+			long := tall * (0.42 + 0.12*float32(b.rng.next()))
+			dx, dy := float32(math.Cos(ang))*long, float32(math.Sin(ang))*long*0.55-long*0.16
+			droop := long * 0.62
+			const seg = 9
+			var pts [seg + 1][2]float32
+			for j := range pts {
+				t := float32(j) / seg
+				pts[j] = [2]float32{hx + dx*t, hy + dy*t + droop*t*t}
+			}
+			list = append(list, shape{hx - long*1.1, hy - long, hx + long*1.1, hy + long*1.6, c, 1, 0.6, func(px, py float32) float32 {
+				best := float32(1e9)
+				for j := range seg {
+					a, q := pts[j], pts[j+1]
+					vx, vy := q[0]-a[0], q[1]-a[1]
+					t := clamp(((px-a[0])*vx+(py-a[1])*vy)/(vx*vx+vy*vy+1e-6), 0, 1)
+					ex, ey := px-a[0]-vx*t, py-a[1]-vy*t
+					s := (float32(j) + t) / seg
+					wide := long * 0.085 * sqrt(s*4+0.05) * (1 - s) * (0.55 + 0.45*clamp(ey/(long*0.03)+0.5, 0, 1))
+					best = min(best, sqrt(ex*ex+ey*ey)-wide)
+				}
+				return best
+			}})
+		}
+	}
+	b.out = append(b.out, list)
 }

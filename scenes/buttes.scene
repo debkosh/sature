@@ -1,0 +1,19 @@
+<!-- Red rock towers on a desert plain, under a tall evening sky. -->
+<scene name="Buttes" order="14">
+  <colour slot="c0" label="Sky" value="#8a83c0"/>
+  <colour slot="c2" label="Rock" value="#b5654a"/>
+  <colour slot="c1" label="Sun" value="#f4c083"/>
+  <colour slot="c3" label="Moon" value="#f4c083"/>
+
+  <sky when="dark" top="c0 -3.5" bottom="c0 +3.4 from sky.top" horizon="68"/>
+  <sky when="light" top="c0 -3.5" bottom="c1 +3 from sky.top" horizon="68"/>
+  <stars when="night dark" count="70" fill="c3 +9 from sky" bottom="56"/>
+  <sun r="3.4" fill="c1 +3 from sky" glow="0.55" low="66" high="16"/>
+  <moon r="2.8" fill="c3 +9 from sky" glow="0.3" low="66" high="18"/>
+  <ridge y="69" amp="1.4" scale="30" octaves="2" fill="c2 -1 from sky" haze="0.6" depth="5"/>
+  <ridge at="80 | 62" join="straight" line="-30,71 -17,67 -10.5,62 -9.6,50 -8,49 5,48.6 6.6,50 7.4,61 13,66 26,71" y="50" amp="0.5" scale="2" octaves="3" fill="c2 -2.2 from sky" haze="0.6" depth="18" mist="4"/>
+  <ridge at="28 | 43" join="straight" line="-44,75 -27,68 -17,61 -15.6,42 -13.5,39.6 -4,38.6 6,39.4 8.4,41 9.6,55 11.6,56 12.6,43 13.8,42.4 15,55 17,62 28,69 46,75" y="50" amp="0.6" scale="2.2" octaves="3" fill="c2 -3.4 from sky" haze="0.5" depth="24" mist="4"/>
+  <ridge repeat="3" y="74 .. 90" amp="1.2 .. 2.6" scale="26 .. 40" octaves="3" gain="0.4" fill="c2 -3 .. -5.4 from sky" haze="0.3" depth="12"/>
+  <move shape="hawk" when="day" x="64" y="26" size="2.2" seconds="22" fill="c2 -5 from sky"/>
+  <move shape="stars" when="night dark" count="5" size="0.5" bottom="26" seconds="8" fill="c3 +9 from sky"/>
+</scene>

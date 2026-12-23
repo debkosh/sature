@@ -13,11 +13,13 @@
   order whatever colours are picked.
 - **The sun and moon follow the time,** and the moon is in its real phase. No location is asked
   for.
+- **Some of it can move:** clouds, mist, birds, boats, leaves, snow, fireflies. `Scene.Play` gives each
+  as a small picture and its way for a few seconds, to slide over the still one.
 - **Ready-made sets** of colours, soft and strong, and as many more as you ask for.
 
 | Landscapes | Abstract |
 |---|---|
-| Ranges, Hills, Forest, Meadow, Dunes, Sea | Aura, Contours, Shapes |
+| Ranges, Hills, Forest, Meadow, Dunes, Sea, Lake, Peak, Clouds, Islands, Buttes, Backwaters, Aurora, Birches | Aura, Contours, Shapes |
 
 ## Use
 
@@ -47,9 +49,10 @@ go run github.com/debkosh/sature/cmd/sature@latest -scene dunes -dark -o dunes.p
 
 ## Where it comes from
 
-The scenes, their format and the way they are drawn come from
+The first nine scenes, Ranges to Sea and the three abstract ones, their format and the way they are drawn come from
 [dlauncher](https://github.com/debkosh/dlauncher), an Android launcher, whose wallpapers they are.
 Here the land and the moon have colours of their own, starting as the ones they share there. The
-tests hold every scene to dlauncher's own picture of it, within 1 of 255 on every channel.
+tests hold those nine to dlauncher's own pictures, within 1 of 255 on every channel. Lake and the
+seven after it were drawn for sature, by eye from photos and a print of Hokusai's, none traced.
 
 MIT, see [LICENSE](LICENSE).

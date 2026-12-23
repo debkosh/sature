@@ -1,0 +1,20 @@
+<!-- Northern lights over snow and dark pines. -->
+<scene name="Aurora" order="16">
+  <colour slot="c0" label="Sky" value="#3f5f9a"/>
+  <colour slot="c4" label="Lights" value="#4fd0a0"/>
+  <colour slot="c5" label="Lights, high" value="#9a6fd0"/>
+  <colour slot="c2" label="Snow" value="#8fa6c8"/>
+  <colour slot="c3" label="Moon" value="#dfe8f5"/>
+
+  <sky top="c0 -3" bottom="c0 +2 from sky.top" horizon="70"/>
+  <stars when="dark" count="90" fill="c3 +9 from sky" bottom="60"/>
+  <aurora when="dark" y="58" curtains="3" tall="36" fill="c4 +5 from sky" to="c5 +4 from sky" strength="1.1"/>
+  <aurora when="light" y="58" curtains="3" tall="36" fill="c4 -1.2 from sky" to="c5 -1.2 from sky" strength="0.9"/>
+  <moon r="2.4" fill="c3 +9 from sky" glow="0.25" low="50" high="14"/>
+  <ridge y="67" amp="4" scale="26" octaves="4" peaks="true" fill="c2 -1.5 from sky" haze="0.4" depth="8"/>
+  <ridge y="73" amp="1.4" scale="20" octaves="3" trees="pine" treeSize="5" cover="0.75" fill="c2 -4.6 from sky"/>
+  <ridge repeat="2" y="78 .. 88" amp="2.4" scale="40" octaves="2" gain="0.35" fill="c2 +0.6 .. +1.6 from sky" haze="0.35" hazeTo="c2 -1 from sky" depth="14"/>
+  <move shape="lights" when="dark" x="30" y="38" size="44" seconds="30" start="0.2" fill="c4 +5 from sky" opacity="0.7"/>
+  <move shape="lights" when="dark" x="74" y="36" size="38" seconds="36" start="0.6" fill="c5 +4 from sky" opacity="0.6"/>
+  <move shape="snow" when="light" count="10" size="1" seconds="26" fill="c2 +9 from sky"/>
+</scene>

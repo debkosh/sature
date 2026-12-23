@@ -27,12 +27,12 @@ func draw(t testing.TB, s *Scene, l Look, v View, dark bool, sky Sky) []byte {
 	return px
 }
 
-// Every scene is dlauncher's own drawing of it (testdata, its Painter's at 162 × 117), to 1 of
+// Each of dlauncher's nine scenes is its own drawing of it (testdata, its Painter's at 162 × 117), to 1 of
 // 255 a channel.
 func TestAsDlauncherDraws(t *testing.T) {
 	refs, _ := filepath.Glob("testdata/*.png")
-	if len(refs) != 2*len(All()) {
-		t.Fatalf("%d pictures for %d scenes", len(refs), len(All()))
+	if len(refs) != 2*9 {
+		t.Fatalf("%d pictures for dlauncher's nine scenes", len(refs))
 	}
 	for _, ref := range refs {
 		f, err := os.Open(ref)

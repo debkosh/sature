@@ -142,6 +142,8 @@ type ridge struct {
 	shadow, shadowLen float32
 	mistY             float32 // NaN: the mist follows the crest
 	min               float32
+	cap               rgbf
+	capTo             []float32 // the snow's lower edge, nil for none
 	stretch           []float32
 }
 
@@ -183,11 +185,15 @@ func (r *ridge) row(y int, buf []float32, x0, x1 int) {
 		if !flat {
 			t = smooth(0, r.depth, fy-r.top[x])
 		}
-		put(b, rgbf{
+		c0 := rgbf{
 			r.base[0] + (r.mist[0]-r.base[0])*t,
 			r.base[1] + (r.mist[1]-r.base[1])*t,
 			r.base[2] + (r.mist[2]-r.base[2])*t,
-		}, min(d+0.5, 1))
+		}
+		if r.capTo != nil {
+			put(c0[:], r.cap, smooth(1.2, -1.2, fy-r.capTo[x]))
+		}
+		put(b, c0, min(d+0.5, 1))
 	}
 }
 
@@ -321,4 +327,71 @@ func render(layers []layer, h, x0, x1 int, seed uint32, grain float32) []byte {
 	}
 	wg.Wait()
 	return out
+}
+
+// water mirrors the layers under it about its line, a little darker towards its colour, its
+// rows shifted by ripples that grow nearer the eye.
+type water struct {
+	under  []layer
+	y      float32
+	c      rgbf
+	tint   float32
+	ripple float32
+	u      float32
+	key    uint32
+	w, h   int
+	squash float32
+}
+
+func (l *water) row(y int, buf []float32, x0, x1 int) {
+	fy := float32(y) + 0.5
+	if fy < l.y {
+		return
+	}
+	depth := (fy - l.y) / (float32(l.h) - l.y)
+	d := (fy - l.y) / l.u
+	src := l.y - (fy-l.y)*l.squash + l.ripple*l.u*depth*float32(noise(l.key, float64(d*2.2))-0.5)*3
+	my := int(clamp(src, 0, l.y-1))
+	// what lies a ripple's shift past either end is drawn too, so a part is as the whole
+	past := int(l.ripple*l.u*depth*1.5) + 1
+	from, to := max(0, x0-past), min(l.w, x1+past)
+	row := make([]float32, (to-from)*3)
+	for _, u := range l.under {
+		u.row(my, row, from, to)
+	}
+	w := x1 - x0
+	for x := range w {
+		a := l.tint + 0.25*depth
+		// fine glints lying across, longer nearer the eye
+		g := float32(fbm2(l.key+9, float64(x+x0)/float64(l.u*(5+9*depth)), float64(d*(3.4-1.8*depth)), 3))
+		a += smooth(0.5, 0.8, g) * 0.3 * l.ripple * (0.3 + depth)
+		off := int(l.ripple * l.u * depth * 1.5 * (float32(noise(l.key+3, float64(d*3)+float64(x+x0)/float64(l.u*40))) - 0.5) * 2)
+		p := (min(to-1, max(from, x+x0+off)) - from) * 3
+		for c := range 3 {
+			buf[x*3+c] = row[p+c] + (l.c[c]-row[p+c])*min(1, a)
+		}
+	}
+}
+
+// aurora is curtains of light: each hangs from a wandering foot, brightest there, in streaks.
+type aurora struct {
+	foot  [][]float32
+	light [][]float32
+	tall  float32
+	c     []rgbf
+	a     float32
+}
+
+func (l *aurora) row(y int, buf []float32, x0, x1 int) {
+	fy := float32(y) + 0.5
+	for k, foot := range l.foot {
+		for x := x0; x < x1; x++ {
+			d := (foot[x] - fy) / l.tall
+			if d < -0.12 || d > 1.6 {
+				continue
+			}
+			v := smooth(-0.12, 0.08, d) * float32(math.Exp(-float64(max(0, d))*2.6)) * l.light[k][x]
+			put(buf[(x-x0)*3:], l.c[k], min(0.95, v*l.a))
+		}
+	}
 }

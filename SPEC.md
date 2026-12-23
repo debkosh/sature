@@ -90,6 +90,24 @@ A number; an option's id; `a .. b`, going from one to the other across an elemen
 
 The four shapes also take `opacity` and `soft`, a soft edge.
 
+| `water` | what is above `y`, mirrored: `fill` and `tint`, `ripple`, `glint` |
+| `aurora` | curtains of light |
+| `trunks`, `palms` | trees standing by themselves |
+| `move` | what moves over the picture, below |
+
+A `ridge` can also follow points, `line="x,y x,y"` about `at`, `join="straight"` for sharp ones;
+carry `snow`; or be heaped cloud, `puffs`.
+
+A value `a | b` is `a` on a wide page and `b` on a phone's.
+
+## What moves
+
+`<move shape="cloud" y="34" size="13" seconds="90" fill="c0 +5 from sky"/>` is never in the still
+picture: `Scene.Play` gives it as a small picture and its way, for a program to slide over it.
+`shape` is `cloud`, `mist`, `sail`, `canoe`, `birds`, `hawk`, `snow`, `leaves`, `fireflies`, `stars` or
+`lights`. `seconds` is once across, round, down or bright and dim again; `start` how far along it is
+at first; `y` and `size` are in percent; `count`, `top` and `bottom` for the small ones.
+
 ## The sun and moon
 
 From the clock and the date alone; nobody's location is asked for.

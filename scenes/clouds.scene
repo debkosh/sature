@@ -1,0 +1,21 @@
+<!-- Above the clouds: peaks standing out of a white sea that goes on to the horizon. -->
+<scene name="Clouds" order="12">
+  <colour slot="c0" label="Sky" value="#6f9fd0"/>
+  <colour slot="c4" label="Clouds" value="#bcc4d8"/>
+  <colour slot="c1" label="Sun" value="#f5c38a"/>
+  <colour slot="c3" label="Moon" value="#f5c38a"/>
+  <colour slot="c2" label="Peaks" value="#4d5f7d"/>
+
+  <sky top="c0 -3" bottom="c0 +3.4 from sky.top" horizon="58"/>
+  <stars when="night dark" count="50" fill="c3 +9 from sky" bottom="44"/>
+  <sun r="3.6" fill="c1 +3 from sky" glow="0.55" low="54" high="16"/>
+  <moon r="2.8" fill="c3 +9 from sky" glow="0.3" low="54" high="18"/>
+  <ridge y="55" amp="4" scale="22" octaves="4" peaks="true" fill="c2 -1.2 from sky" haze="0.85" depth="6"/>
+  <ridge y="60" amp="1" scale="30" octaves="2" puffs="true" puff="2.4" fill="c4 +0.4 from sky" haze="0.8" hazeTo="c4 -1 from sky" depth="6"/>
+  <ridge at="70" line="-40,82 -26,70 -15,56 -8,47 -3,40.5 0,39 3,41 9,49 14,53 24,66 40,82" y="50" amp="1.2" scale="5" octaves="4" fill="c2 -3 from sky" haze="0.7" hazeTo="c4 -0.4 from sky" depth="16" mist="6"/>
+  <ridge y="70" amp="1.6" scale="34" octaves="2" puffs="true" puff="4.4" fill="c4 +0.6 from sky" haze="0.85" hazeTo="c4 -1.3 from sky" depth="11"/>
+  <ridge y="81" amp="2" scale="44" octaves="2" puffs="true" puff="7" fill="c4 +0.7 from sky" haze="0.85" hazeTo="c4 -1.6 from sky" depth="16"/>
+  <ridge y="96" amp="2" scale="50" octaves="2" puffs="true" puff="10" fill="c4 +0.8 from sky" haze="0.85" hazeTo="c4 -2 from sky" depth="22"/>
+  <move shape="cloud" y="63" size="17" seconds="110" start="0.4" fill="c4 +2 from sky" opacity="0.9"/>
+  <move shape="cloud" y="78" size="24" seconds="80" start="0.66" fill="c4 +2 from sky" opacity="0.9"/>
+</scene>
