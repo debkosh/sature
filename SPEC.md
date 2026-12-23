@@ -54,6 +54,9 @@ A sun or moon whose colour a person has changed doesn't follow its `fill`: the s
 some steps lighter than the sky, which in light is white whatever the colour. It is drawn in the
 colour itself, bright, and only as much darker as it needs to stand out from the sky behind it.
 
+A `mesh` whose own colour a person has changed is twice as strong in light, where it is close to
+white.
+
 ## Numbers
 
 A number; an option's id; `a .. b`, going from one to the other across an element's repeats; or

@@ -581,7 +581,12 @@ func (b *builder) shape(e *node, name string) {
 }
 
 func (b *builder) mesh(e *node) {
-	base := okOf(b.colour(e.attr("fill"))).rgb()
+	wash := okOf(b.colour(e.attr("fill")))
+	if f := e.attr("fill"); !b.dark && len(f) > 1 && b.picked[int(f[1]-'0')] != "" {
+		// near white a colour a person picked hardly shows: twice as strong, still the palest
+		wash.a, wash.b = wash.a*2, wash.b*2
+	}
+	base := wash.rgb()
 	type blob struct {
 		x, y, r, a float32
 		c          rgbf
