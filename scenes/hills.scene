@@ -1,0 +1,15 @@
+<!-- Soft rolling hills under a wide sky. -->
+<scene name="Hills" order="2">
+  <colour slot="c0" label="Sky" value="#7fa8c9"/>
+  <colour slot="c4" label="Hills" value="#7a9a5a"/>
+  <colour slot="c1" label="Sun" value="#f0c27a"/>
+  <colour slot="c2" label="Moon" value="#f0c27a"/>
+  <option id="hills" label="Hills" min="2" max="5" value="3"/>
+
+  <sky top="c0 -2.5" bottom="c0 +2 from sky.top" horizon="62"/>
+  <stars when="night dark" count="30" fill="c2 +9 from sky" bottom="40"/>
+  <sun r="4" fill="c1 +3 from sky" glow="0.5" low="58" high="20"/>
+  <moon r="3" fill="c2 +9 from sky" glow="0.3" low="58" high="22"/>
+  <ridge repeat="hills" y="62 .. 80" amp="2.5" scale="30" octaves="2" gain="0.4" swell="7 .. 5" len="rand(55, 80)"
+         fill="c4 -1.5 .. -4 from sky" haze="0.25" depth="22" shadow="0.06" shadowLen="3"/>
+</scene>

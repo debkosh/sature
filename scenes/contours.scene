@@ -1,0 +1,8 @@
+<!-- A topographic map: faint level lines over a soft wash. -->
+<scene name="Contours" order="8">
+  <colour slot="c0" label="Wash" value="#d8dcc8"/>
+  <colour slot="c1" label="Lines" value="#6f8a6a"/>
+  <option id="lines" label="Lines" choices="Few:7, Some:11, Many:16" value="11"/>
+  <sky top="c0 away 0.5" bottom="c1 away 1.5"/>
+  <contours fill="c1 away 5" levels="lines" width="0.12" opacity="0.5" scale="40"/>
+</scene>

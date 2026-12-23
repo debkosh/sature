@@ -1,0 +1,15 @@
+<!-- Soft glows of the palette drifting into each other, with film grain. -->
+<scene name="Aura" order="7" grain="5">
+  <colour slot="c0" label="Wash" value="#e9d5e8"/>
+  <colour slot="c1" label="Glow 1" value="#d47fa6"/>
+  <colour slot="c2" label="Glow 2" value="#8f7fd4"/>
+  <colour slot="c3" label="Glow 3" value="#f0a37a"/>
+  <colour slot="c4" label="Glow 4" value="#7fb8d4"/>
+  <mesh fill="c0 away 0.5" warp="24">
+    <blob x="10" y="rand(15, 85)" r="rand(24, 36)" fill="c1 away 3"/>
+    <blob x="28" y="rand(15, 85)" r="rand(24, 36)" fill="c2 away 3"/>
+    <blob x="50" y="rand(15, 85)" r="rand(24, 36)" fill="c3 away 3"/>
+    <blob x="72" y="rand(15, 85)" r="rand(24, 36)" fill="c4 away 3"/>
+    <blob x="90" y="rand(15, 85)" r="rand(24, 36)" fill="c1 away 3"/>
+  </mesh>
+</scene>

@@ -1,0 +1,16 @@
+<!-- Pine woods on ridges, one behind another, in mist, under the sun by day and the moon by night. -->
+<scene name="Forest" order="3">
+  <colour slot="c3" label="Sky" value="#a9bfa8"/>
+  <colour slot="c0" label="Woods" value="#3f6b4a"/>
+  <colour slot="c1" label="Sun" value="#e9d9a0"/>
+  <colour slot="c2" label="Moon" value="#e9d9a0"/>
+  <option id="ridges" label="Ridges" min="3" max="6" value="4"/>
+
+  <sky top="c3 -2" bottom="c3 +2 from sky.top" horizon="50"/>
+  <stars when="night dark" count="40" fill="c2 +9 from sky" bottom="40"/>
+  <sun r="3.6" fill="c1 +3 from sky" glow="0.7" low="46" high="14"/>
+  <moon r="2.8" fill="c2 +9 from sky" glow="0.3" low="46" high="16"/>
+  <ridge repeat="ridges" y="44 .. 82" amp="3 .. 5" scale="22 .. 34" octaves="4" gain="0.45"
+         trees="pine" treeSize="3 .. 9" cover="0.8 .. 0.6"
+         fill="c0 -1 .. -5 from sky" haze="0.55 .. 0.25" depth="7" mist="0.5"/>
+</scene>

@@ -1,0 +1,15 @@
+<!-- Long dunes, one behind another, under the sun or moon. -->
+<scene name="Dunes" order="5">
+  <colour slot="c1" label="Sky" value="#c98a5a"/>
+  <colour slot="c0" label="Dunes" value="#c98a5a"/>
+  <colour slot="c2" label="Sun" value="#f4d7a1"/>
+  <colour slot="c3" label="Moon" value="#f4d7a1"/>
+  <option id="dunes" label="Dunes" min="3" max="6" value="4"/>
+
+  <sky top="c1 -2.5" bottom="c1 +2 from sky.top" horizon="58"/>
+  <stars when="night dark" count="50" fill="c3 +9 from sky" bottom="45"/>
+  <sun r="3.6" fill="c2 +3 from sky" glow="0.6" low="54" high="18"/>
+  <moon r="2.8" fill="c3 +9 from sky" glow="0.3" low="54" high="20"/>
+  <ridge repeat="dunes" y="56 .. 84" amp="4 .. 6" scale="26 .. 46" octaves="3" gain="0.35" swell="3" len="rand(70, 120)"
+         fill="c0 -1 .. -4 from sky" haze="0.15" depth="14" shadow="0.08" shadowLen="2"/>
+</scene>

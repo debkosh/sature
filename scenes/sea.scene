@@ -1,0 +1,16 @@
+<!-- The open sea: a far horizon, swells coming in, the sun or moon above. -->
+<scene name="Sea" order="6">
+  <colour slot="c0" label="Sky" value="#3f7f9a"/>
+  <colour slot="c2" label="Sea" value="#3f7f9a"/>
+  <colour slot="c1" label="Sun" value="#f1c27d"/>
+  <colour slot="c3" label="Moon" value="#f1c27d"/>
+  <option id="swells" label="Swells" min="3" max="8" value="5"/>
+
+  <sky top="c0 -2.5" bottom="c0 +2.5 from sky.top" horizon="56"/>
+  <stars when="night dark" count="60" fill="c3 +9 from sky" bottom="48"/>
+  <sun r="3.4" fill="c1 +3 from sky" glow="0.6" low="54" high="18"/>
+  <moon r="2.8" fill="c3 +9 from sky" glow="0.35" low="54" high="20"/>
+  <ridge id="sea" y="56" amp="0.2" scale="40" octaves="2" fill="c2 -1.5 from sky" haze="0.3" depth="10"/>
+  <ridge repeat="swells" y="62 .. 90" amp="0.6 .. 1.6" scale="8 .. 18" octaves="3" gain="0.45" swell="0.6 .. 1.4" len="rand(18, 30)"
+         fill="c2 -2 .. -4.5 from sky" haze="0.2" depth="5" shadow="0.05" shadowLen="1"/>
+</scene>
