@@ -2,7 +2,7 @@
 
 `Scene.Describe` gives a scene as JSON that any 2D library can draw: Android's Canvas, a browser's,
 Skia. Lengths are in hundredths of the page's height, `u`; the page is `wide` across and 100 high.
-Colours are final. Each step is drawn over the ones before it. A fade is `from` one strength `to` another.
+A number left out is 0. Colours are final. Each step is drawn over the ones before it. A fade is `from` one strength `to` another.
 
 | `do` | What to draw |
 |---|---|
