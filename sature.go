@@ -59,6 +59,7 @@ type Scene struct {
 	ID, Name string
 	Colours  []Colour // its parts, in the order a person sees them
 	order    int
+	Options  []Option
 	values   map[string]float64 // its options, at the file's own values
 	grain    float32
 	elements []node
@@ -95,6 +96,7 @@ func Parse(id string, data []byte) (*Scene, error) {
 			s.Colours = append(s.Colours, Colour{e.attr("label"), value, int(slot[1] - '0')})
 		case "option":
 			s.values[e.attr("id")] = number(e.attr("value"), 0)
+			s.Options = append(s.Options, option(&e))
 		default:
 			s.elements = append(s.elements, e)
 		}
@@ -158,6 +160,7 @@ type View struct {
 	W, H, X0, X1 int
 	Arc          [2]float64
 	Small        bool
+	Tall         bool // a phone's values though the view is wide: all three of its pages
 }
 
 // Page is the view that fills a page. A page taller than wide, a phone's, shows the middle of
@@ -212,6 +215,7 @@ type builder struct {
 	tall   bool     // a phone's page
 	behind gradient // the sky, a colour a row
 	fw, fh float64
+	weigh  func(x, y float32) []float64 // the last mesh's (Describe)
 }
 
 // seed fixes every scene's noise, so a scene is the same picture everywhere. It is
@@ -229,7 +233,7 @@ func hash(s string) uint32 {
 
 func newBuilder(s *Scene, l Look, v View, dark bool, sky Sky) *builder {
 	w, h := v.W, v.H
-	b := &builder{s: s, w: w, h: h, fw: float64(w), fh: float64(h), u: float64(h) / 100, dark: dark, sky: sky, arc: v.Arc, small: v.Small, tall: v.X1-v.X0 < v.H*3/4, seed: hash(seed), page: "#ffffff", named: map[string]string{}}
+	b := &builder{s: s, w: w, h: h, fw: float64(w), fh: float64(h), u: float64(h) / 100, dark: dark, sky: sky, arc: v.Arc, small: v.Small, tall: v.Tall || v.X1-v.X0 < v.H*3/4, seed: hash(seed), page: "#ffffff", named: map[string]string{}}
 	scheme := "light"
 	if dark {
 		scheme, b.page = "dark", "#1c1d20"
@@ -253,19 +257,24 @@ func (b *builder) each(do func(e *node)) {
 		if !b.shows(e.attr("when")) {
 			continue
 		}
-		b.rng = newRng(b.seed*31 + uint32(k))
-		n := 1
-		if r := e.attr("repeat"); r != "" {
-			n = int(b.num(r))
+		b.occurs(e, k, func() { do(e) })
+	}
+}
+
+// occurs calls do as often as element k repeats, with its own random numbers.
+func (b *builder) occurs(e *node, k int, do func()) {
+	b.rng = newRng(b.seed*31 + uint32(k))
+	n := 1
+	if r := e.attr("repeat"); r != "" {
+		n = int(b.num(r))
+	}
+	for i := range n {
+		b.t = 0
+		if n > 1 {
+			b.t = float64(i) / float64(n-1)
 		}
-		for i := range n {
-			b.t = 0
-			if n > 1 {
-				b.t = float64(i) / float64(n-1)
-			}
-			b.key = uint32(k*1009 + i*77)
-			do(e)
-		}
+		b.key = uint32(k*1009 + i*77)
+		do()
 	}
 }
 
@@ -462,7 +471,7 @@ func (b *builder) body(e *node, moon bool) {
 	}
 	disc := circle(x, y, r)
 	if !moon {
-		b.out = append(b.out, glow{x, y, r * 3, c, light}, shapes{{x - r, y - r, x + r, y + r, c, 1, 0.6, disc}})
+		b.out = append(b.out, glow{x, y, r * 3, c, light}, shapes{{x0: x - r, y0: y - r, x1: x + r, y1: y + r, c: c, alpha: 1, soft: 0.6, sdf: disc}})
 		return
 	}
 	// the lit part: the disc cut by the terminator, an ellipse whose width follows the phase
@@ -476,8 +485,8 @@ func (b *builder) body(e *node, moon bool) {
 		return max(disc(px, py), k*sqrt(max(0, r*r-dy*dy))-s*dx)
 	}
 	b.out = append(b.out, glow{x, y, r * 3, c, light * (1 - k) / 2}, shapes{
-		{x - r, y - r, x + r, y + r, c, float32(b.n(e, "earthshine", 0.12)), 0.6, disc},
-		{x - r, y - r, x + r, y + r, c, 1, 0.6, lit},
+		{x0: x - r, y0: y - r, x1: x + r, y1: y + r, c: c, alpha: float32(b.n(e, "earthshine", 0.12)), soft: 0.6, sdf: disc},
+		{x0: x - r, y0: y - r, x1: x + r, y1: y + r, c: c, alpha: 1, soft: 0.6, sdf: lit},
 	})
 }
 
@@ -491,7 +500,7 @@ func (b *builder) stars(e *node) {
 		y := float32(y0+(y1-y0)*p*q) / 100 * float32(b.h) // more stars higher up
 		p, q = b.rng.next(), b.rng.next()
 		r := float32(0.12+0.22*p*q) * float32(b.u)
-		list[i] = shape{x - r, y - r, x + r, y + r, c, float32(0.35 + 0.65*b.rng.next()), 0.5, circle(x, y, r)}
+		list[i] = shape{x0: x - r, y0: y - r, x1: x + r, y1: y + r, c: c, alpha: float32(0.35 + 0.65*b.rng.next()), soft: 0.5, sdf: circle(x, y, r)}
 	}
 	b.out = append(b.out, list)
 }
@@ -578,12 +587,14 @@ func (b *builder) trees(e *node, top []float32, kind string, c rgbf) (list shape
 				cx, cy := x, y0-(th-2*r)-r
 				a, l, g := circle(cx, cy, r), circle(cx-r*0.55, cy+r*0.25, r*0.7), circle(cx+r*0.55, cy+r*0.3, r*0.68)
 				tw := max(1, r*0.12)
-				list = append(list, shape{cx - r*1.3, cy - r, cx + r*1.3, y0, c, 1, 0.6, func(px, py float32) float32 {
-					qx := max(px-cx, cx-px) - tw
-					m := (y0 + cy) / 2
-					qy := max(py-m, m-py) - (y0-cy)/2
-					return min(a(px, py), l(px, py), g(px, py), max(qx, qy))
-				}})
+				list = append(list, shape{discs: [][3]float32{{cx, cy, r}, {cx - r*0.55, cy + r*0.25, r * 0.7}, {cx + r*0.55, cy + r*0.3, r * 0.68}},
+					poly: [][2]float32{{cx - tw, cy}, {cx + tw, cy}, {cx + tw, y0}, {cx - tw, y0}},
+					x0:   cx - r*1.3, y0: cy - r, x1: cx + r*1.3, y1: y0, c: c, alpha: 1, soft: 0.6, sdf: func(px, py float32) float32 {
+						qx := max(px-cx, cx-px) - tw
+						m := (y0 + cy) / 2
+						qy := max(py-m, m-py) - (y0-cy)/2
+						return min(a(px, py), l(px, py), g(px, py), max(qx, qy))
+					}})
 			}
 		}
 		x += step
@@ -599,26 +610,31 @@ func (b *builder) shape(e *node, name string) {
 	case "circle", "half":
 		x, y, r := b.x(e, "cx", 50), b.y(e, "cy", 50), b.us(e, "r", 10)
 		d := circle(x, y, r)
-		s = shape{x - r, y - r, x + r, y + r, c, a, soft, d}
+		s = shape{x0: x - r, y0: y - r, x1: x + r, y1: y + r, c: c, alpha: a, soft: soft, sdf: d, discs: [][3]float32{{x, y, r}}}
 		if name == "half" { // its flat side towards angle
 			sin, cos := math.Sincos(b.n(e, "angle", 0) * math.Pi / 180)
 			nx, ny := float32(cos), float32(sin)
 			s.sdf = func(px, py float32) float32 { return max(d(px, py), (px-x)*nx+(py-y)*ny) }
+			s.discs = nil
+			s.poly = oval(x, y, r, r, b.n(e, "angle", 0)*math.Pi/180+math.Pi/2, math.Pi)
 		}
 	case "ellipse":
 		x, y, rx, ry := b.x(e, "cx", 50), b.y(e, "cy", 50), b.us(e, "rx", 10), b.us(e, "ry", 5)
 		one := circle(0, 0, 1)
-		s = shape{x - rx, y - ry, x + rx, y + ry, c, a, soft, func(px, py float32) float32 {
+		s = shape{x0: x - rx, y0: y - ry, x1: x + rx, y1: y + ry, c: c, alpha: a, soft: soft, sdf: func(px, py float32) float32 {
 			return one((px-x)/rx, (py-y)/ry) * min(rx, ry)
-		}}
+		}, poly: oval(x, y, rx, ry, 0, 2*math.Pi)}
 	case "rect":
 		x, y, w, h, r := b.x(e, "x", 0), b.y(e, "y", 0), b.us(e, "width", 10), b.us(e, "height", 10), b.us(e, "rx", 0)
 		cx, cy := x+w/2, y+h/2
-		s = shape{x, y, x + w, y + h, c, a, soft, func(px, py float32) float32 {
+		s = shape{x0: x, y0: y, x1: x + w, y1: y + h, c: c, alpha: a, soft: soft, sdf: func(px, py float32) float32 {
 			qx, qy := max(px-cx, cx-px)-w/2+r, max(py-cy, cy-py)-h/2+r
 			ox, oy := max(qx, 0), max(qy, 0)
 			return sqrt(ox*ox+oy*oy) + min(max(qx, qy), 0) - r
 		}}
+		for k, at := range [4][2]float32{{x + w - r, y + h - r}, {x + r, y + h - r}, {x + r, y + r}, {x + w - r, y + r}} {
+			s.poly = append(s.poly, oval(at[0], at[1], r, r, float64(k)*math.Pi/2, math.Pi/2)...)
+		}
 	}
 	b.out = append(b.out, shapes{s})
 }
@@ -640,6 +656,21 @@ func (b *builder) mesh(e *node) {
 		blobs = append(blobs, blob{b.x(k, "x", 50), b.y(k, "y", 50), b.us(k, "r", 30), float32(b.n(k, "strength", 0.85)), okOf(b.colour(k.attr("fill"))).rgb()})
 	}
 	key, warp, sc := b.rng.key+b.key, float64(b.us(e, "warp", 24)), 30*b.u
+	b.weigh = func(x, y float32) []float64 { // each blob's share of the colour at a point, the wash's the rest
+		px, py := float64(x)/sc, float64(y)/sc
+		wx := x + float32((fbm2(key, px, py, 2)-0.5)*warp)
+		wy := y + float32((fbm2(key+7, px, py, 2)-0.5)*warp)
+		w := make([]float64, len(blobs))
+		for i, l := range blobs {
+			dx, dy := wx-l.x, wy-l.y
+			a := float64(l.a) * math.Exp(-float64((dx*dx+dy*dy)/(l.r*l.r)))
+			for j := range i {
+				w[j] *= 1 - a
+			}
+			w[i] = a
+		}
+		return w
+	}
 	b.out = append(b.out, newField(b.w, b.h, 8, func(x, y float32) rgbf {
 		c := base
 		px, py := float64(x)/sc, float64(y)/sc
@@ -753,10 +784,13 @@ func (b *builder) trunks(e *node) {
 			return x + (lean*t+bend*float32(math.Sin(float64(t)*5)))*float32(b.h), w * (0.5 - 0.22*t)
 		}
 		reach := float32(b.h)*0.16 + w
-		list = append(list, shape{x - reach, 0, x + reach, y1, c, 1, 0.6, func(px, py float32) float32 {
+		list = append(list, shape{x0: x - reach, y0: 0, x1: x + reach, y1: y1, c: c, alpha: 1, soft: 0.6, sdf: func(px, py float32) float32 {
 			cx, hw := at(py)
 			return max(max(px-cx, cx-px)-hw, py-y1)
-		}})
+		}, poly: ribbon(0, y1, 40, func(py float32) (float32, float32) {
+			cx, hw := at(py)
+			return cx - hw, cx + hw
+		})})
 		if a := float32(b.n(e, "bark", 0.7)); a > 0 {
 			for y := float32(b.rng.next()) * 4 * float32(b.u); y < y1; y += (1.5 + 7*float32(b.rng.next()*b.rng.next())) * float32(b.u) {
 				cx, hw := at(y)
@@ -767,12 +801,18 @@ func (b *builder) trunks(e *node) {
 				long, thick := hw*(0.5+1.1*float32(b.rng.next())), max(0.5, w*0.07*(0.6+float32(b.rng.next())))
 				ex := cx + side*hw
 				y := y
-				list = append(list, shape{cx - hw, y - thick*2, cx + hw, y + thick*2, mark, a, 0.6, func(px, py float32) float32 {
+				list = append(list, shape{x0: cx - hw, y0: y - thick*2, x1: cx + hw, y1: y + thick*2, c: mark, alpha: a, soft: 0.6, sdf: func(px, py float32) float32 {
 					m, k := at(py)
 					in := max(px-m, m-px) - k
 					qx, qy := (px-ex)/long, (py-y)/thick
 					return max(in, (sqrt(qx*qx+qy*qy)-1)*thick)
-				}})
+				}, poly: ribbon(y-thick, y+thick, 8, func(py float32) (float32, float32) {
+					m, k := at(py)
+					q := (py - y) / thick
+					half := long * sqrt(max(0, 1-q*q))
+					l := clamp(ex-half, m-k, m+k)
+					return l, clamp(ex+half, l, m+k)
+				})})
 			}
 		}
 	}
@@ -789,11 +829,15 @@ func (b *builder) palms(e *node) {
 		x, tall, lean := float32(b.num(p[0])/100*b.fw), float32(b.num(p[1]))*u, float32(b.num(p[2]))
 		y0 := b.y(e, "y", 70)
 		hx, hy := x+lean*tall, y0-tall
-		list = append(list, shape{min(x, hx) - u, hy, max(x, hx) + u, y0, c, 1, 0.6, func(px, py float32) float32 {
+		list = append(list, shape{x0: min(x, hx) - u, y0: hy, x1: max(x, hx) + u, y1: y0, c: c, alpha: 1, soft: 0.6, sdf: func(px, py float32) float32 {
 			t := clamp((y0-py)/tall, 0, 1)
 			cx := x + lean*tall*t*t
 			return max(max(px-cx, cx-px)-tall*(0.022-0.011*t), max(py-y0, hy-py))
-		}})
+		}, poly: ribbon(hy, y0, 12, func(py float32) (float32, float32) {
+			t := (y0 - py) / tall
+			cx, hw := x+lean*tall*t*t, tall*(0.022-0.011*t)
+			return cx - hw, cx + hw
+		})})
 		n := 9
 		for i := range n {
 			ang := float64(i)/float64(n)*2*math.Pi + b.rng.next()*0.4
@@ -806,7 +850,7 @@ func (b *builder) palms(e *node) {
 				t := float32(j) / seg
 				pts[j] = [2]float32{hx + dx*t, hy + dy*t + droop*t*t}
 			}
-			list = append(list, shape{hx - long*1.1, hy - long, hx + long*1.1, hy + long*1.6, c, 1, 0.6, func(px, py float32) float32 {
+			list = append(list, shape{x0: hx - long*1.1, y0: hy - long, x1: hx + long*1.1, y1: hy + long*1.6, c: c, alpha: 1, soft: 0.6, sdf: func(px, py float32) float32 {
 				best := float32(1e9)
 				for j := range seg {
 					a, q := pts[j], pts[j+1]
@@ -818,7 +862,7 @@ func (b *builder) palms(e *node) {
 					best = min(best, sqrt(ex*ex+ey*ey)-wide)
 				}
 				return best
-			}})
+			}, poly: frond(pts[:], long)})
 		}
 	}
 	b.out = append(b.out, list)
