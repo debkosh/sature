@@ -203,6 +203,8 @@ type shape struct {
 	c              rgbf
 	alpha, soft    float32
 	sdf            func(x, y float32) float32
+	discs          [][3]float32 // what Describe draws it by: circles, x, y and r,
+	poly           [][2]float32 // and an outline
 }
 
 type shapes []shape

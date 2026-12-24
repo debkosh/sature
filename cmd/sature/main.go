@@ -19,15 +19,16 @@ func main() {
 	dark := flag.Bool("dark", false, "the dark scheme")
 	at := flag.String("at", "", "the local time, as 2026-12-24T21:00; now without it")
 	colours := flag.String("colours", "", "a colour for each part, as #7fa8c9,#7a9a5a")
+	pages := flag.Bool("pages", false, "a phone's three pages, each this wide")
 	out := flag.String("o", "scene.png", "the file to write")
 	flag.Parse()
-	if err := run(*id, *w, *h, *dark, *at, *colours, *out); err != nil {
+	if err := run(*id, *w, *h, *pages, *dark, *at, *colours, *out); err != nil {
 		fmt.Fprintln(os.Stderr, "sature:", err)
 		os.Exit(1)
 	}
 }
 
-func run(id string, w, h int, dark bool, at, colours, out string) error {
+func run(id string, w, h int, pages, dark bool, at, colours, out string) error {
 	s := sature.Named(id)
 	if s == nil {
 		return fmt.Errorf("no scene %q", id)
@@ -42,7 +43,11 @@ func run(id string, w, h int, dark bool, at, colours, out string) error {
 			return err
 		}
 	}
-	px, err := s.Draw(sature.Look{Colours: strings.Split(colours, ",")}, sature.Page(w, h), dark, sature.SkyAt(t))
+	view := sature.Page(w, h)
+	if pages {
+		view, w = sature.Pages3(w, h), 3*w
+	}
+	px, err := s.Draw(sature.Look{Colours: strings.Split(colours, ",")}, view, dark, sature.SkyAt(t))
 	if err != nil {
 		return err
 	}
