@@ -35,7 +35,7 @@ file at least as wide.
 | `when` | words that must all hold: `day` or `night`, the sun up or not; `light` or `dark`, the scheme; or an option's id, its value over 0. A step that doesn't hold isn't drawn and gives no name |
 | `with` | an option and a value: only while the option has it |
 | `colors` | its colours, as rules (Colours) |
-| `name` | what later rules call its first colour. A `wash` gives two: its second colour is `name`, its first `name.top` |
+| `name` | what later rules call its first colour. A `wash` gives two: its second colour is `name`, its first `name.top`. Work a wash's first colour out and name it before the second, whose rule may use it |
 
 ## Steps
 
@@ -54,13 +54,15 @@ file at least as wide.
 | `mirror` | water, see below |
 
 **`mirror`** clears what is below `y` and shows there what is above it, upside down, in strips `band`
-high: each of `strips` is `[y, the height it shows, sideways shift]`. A strip shows no higher than the
-page's top and no lower than `y`; where its shift leaves a gap at an end, the strip unshifted shows.
+high: each of `strips` is `[y, the height it shows, sideways shift]`, and at x it shows what is at x +
+shift. A strip shows no higher than the page's top and no lower than `y`. Where its shift leaves a gap
+at an end, the unshifted strip shows **in that gap alone**: drawn whole, under the shifted one, it
+would show through as a double edge in a see-through layer. Round the shift to whole pixels too.
 Then its colour over it all, from `alpha` at `y` to `to` at the foot. Then `lines`, glints of `[x0, y,
 x1, alpha]`, `band` high, in its colour, fading out over 0.3 of their length at both ends.
 
 At the edges: strips are rounded to whole pixels on both sides, so neighbours meet with no gap and no
-overlap. Lines reach a little past the page on both sides.
+overlap; if yours can overlap, clear each before you draw it. Lines reach a little past the page on both sides.
 
 ## Colours
 
