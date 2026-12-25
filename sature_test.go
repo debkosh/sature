@@ -212,3 +212,10 @@ func TestThumbnailLinesShow(t *testing.T) {
 		}
 	}
 }
+
+// Aurora has a moon and no sun: it follows the time all the same.
+func TestAMoonAloneIsASky(t *testing.T) {
+	if s := Named("aurora"); s == nil || !s.HasSky() {
+		t.Fatal("Aurora has no sky")
+	}
+}

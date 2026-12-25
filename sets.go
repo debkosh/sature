@@ -61,7 +61,7 @@ func Sets(round int) []Set {
 // scene paints them in, but in the dark lighter than the scene's, which are nearly black there.
 func (s *Scene) Swatches(l Look, dark bool) []string {
 	tones := [][2]float64{{.95, .34}, {.84, .5}, {.84, .5}, {.84, .5}, {.84, .5}}
-	if s.HasSky() {
+	if s.has("sun") { // its parts are the sky, the land, the sun, the moon and one more
 		tones = [][2]float64{{.88, .45}, {.73, .36}, {.84, .8}, {.93, .93}, {.84, .5}}
 	}
 	list := make([]string, len(s.Colours))

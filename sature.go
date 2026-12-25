@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -128,14 +129,11 @@ func Named(id string) *Scene {
 	return nil
 }
 
-// HasSky says whether the scene has a sun and moon.
-func (s *Scene) HasSky() bool {
-	for _, e := range s.elements {
-		if e.XMLName.Local == "sun" {
-			return true
-		}
-	}
-	return false
+// HasSky says whether the scene has a sun or a moon, and so follows the time.
+func (s *Scene) HasSky() bool { return s.has("sun") || s.has("moon") }
+
+func (s *Scene) has(name string) bool {
+	return slices.ContainsFunc(s.elements, func(e node) bool { return e.XMLName.Local == name })
 }
 
 // Colour is part i's colour in the look.
