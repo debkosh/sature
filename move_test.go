@@ -40,6 +40,9 @@ func TestPlays(t *testing.T) {
 					if len(list) > 0 && !s.Moves() {
 						t.Errorf("%s moves, and says it doesn't", s.ID)
 					}
+					if len(list) == 0 && s.Moves() {
+						t.Errorf("%s says it moves, and nothing does: dark %v, hour %v", s.ID, dark, sky.Hour)
+					}
 					for i, m := range list {
 						first, last := m.Frames[0], m.Frames[len(m.Frames)-1]
 						if len(m.Pix) != m.W*m.H*4 || first.At != 0 || math.Abs(last.At-1) > 1e-9 {
