@@ -151,11 +151,12 @@ var (
 
 // View is what of a scene's W × H picture is drawn: columns X0 to X1. Arc is where the sun and
 // moon rise and set across the picture, in percent; zero keeps the scene's own. Small is for a
-// thumbnail: thin lines are drawn fewer and stronger, so they still show.
+// thumbnail: thin lines are drawn fewer and stronger, so they still show. Bare leaves out the
+// sun, moon and stars, for a picture that words lie on.
 type View struct {
 	W, H, X0, X1 int
 	Arc          [2]float64
-	Small        bool
+	Small, Bare  bool
 }
 
 // Page is the view that fills a page. A page taller than wide, a phone's, shows the middle of
@@ -207,6 +208,7 @@ type builder struct {
 	key    uint32
 	arc    [2]float64
 	small  bool
+	bare   bool
 	tall   bool     // a phone's page
 	behind gradient // the sky, a colour a row
 	fw, fh float64
@@ -227,7 +229,7 @@ func hash(s string) uint32 {
 
 func newBuilder(s *Scene, l Look, v View, dark bool, sky Sky) *builder {
 	w, h := v.W, v.H
-	b := &builder{s: s, w: w, h: h, fw: float64(w), fh: float64(h), u: float64(h) / 100, dark: dark, sky: sky, arc: v.Arc, small: v.Small, tall: v.X1-v.X0 < v.H*3/4, seed: hash(seed), page: "#ffffff", named: map[string]string{}}
+	b := &builder{s: s, w: w, h: h, fw: float64(w), fh: float64(h), u: float64(h) / 100, dark: dark, sky: sky, arc: v.Arc, small: v.Small, bare: v.Bare, tall: v.X1-v.X0 < v.H*3/4, seed: hash(seed), page: "#ffffff", named: map[string]string{}}
 	scheme := "light"
 	if dark {
 		scheme, b.page = "dark", "#1c1d20"
@@ -248,7 +250,7 @@ func newBuilder(s *Scene, l Look, v View, dark bool, sky Sky) *builder {
 func (b *builder) each(do func(e *node)) {
 	for k := range b.s.elements {
 		e := b.s.elements[k].in(b.tall)
-		if !b.shows(e.attr("when")) {
+		if !b.shows(e.attr("when")) || b.bare && slices.Contains([]string{"sun", "moon", "stars"}, e.XMLName.Local) {
 			continue
 		}
 		b.rng = newRng(b.seed*31 + uint32(k))

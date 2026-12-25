@@ -219,3 +219,34 @@ func TestAMoonAloneIsASky(t *testing.T) {
 		t.Fatal("Aurora has no sky")
 	}
 }
+
+// A bare picture is the scene with no sun, moon or stars, and the rest where it was: the same
+// whatever the hour, and in light, with the sun down, the scene's own to a pixel.
+func TestBare(t *testing.T) {
+	v := Page(160, 100)
+	draw := func(s *Scene, v View, dark bool, sky Sky) string {
+		px, err := s.Draw(Look{}, v, dark, sky)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(px)
+	}
+	none, noon, night := Sky{Sun: -1, Moon: -1}, Sky{Sun: .5, Moon: -1, Phase: .5}, Sky{Sun: -1, Moon: .5, Phase: .5}
+	for _, s := range All() {
+		bare := v
+		bare.Bare = true
+		for _, dark := range []bool{false, true} {
+			if draw(s, bare, dark, noon) != draw(s, bare, dark, night) {
+				t.Errorf("%s, dark %v: a bare picture changes with the hour", s.ID, dark)
+			}
+		}
+		if draw(s, bare, false, noon) != draw(s, v, false, none) {
+			t.Errorf("%s: a bare picture is not the scene's", s.ID)
+		}
+	}
+	bare := v
+	bare.Bare = true
+	if s := Named("ranges"); draw(s, v, true, none) == draw(s, bare, true, none) {
+		t.Error("the stars stay")
+	}
+}
