@@ -1,4 +1,4 @@
-# Drawing: a scene as plain steps (draft 2)
+# Drawing: a scene as plain steps
 
 `Scene.Describe` gives a scene as JSON that any 2D library can draw, such as Android's Canvas, a
 browser's or Skia. **Every length is finished; every colour is a rule.** So one file serves each

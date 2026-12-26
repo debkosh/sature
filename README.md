@@ -15,6 +15,8 @@
   for.
 - **Some of it can move:** clouds, mist, birds, boats, leaves, snow, fireflies. `Scene.Play` gives each
   as a small picture and its way for a few seconds, to slide over the still one.
+- **Any 2D library can draw it.** `Scene.Describe` gives a scene as plain drawing steps, in JSON, for an
+  app that isn't in Go. [DRAWING.md](DRAWING.md) describes them. What moves isn't in them yet.
 - **Ready-made sets** of colours, soft and strong, and as many more as you ask for.
 
 | Landscapes | Abstract |
