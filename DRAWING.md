@@ -48,7 +48,7 @@ file at least as wide.
 | `lines` | each of `shapes` as an open line, `r` wide, at `alpha` |
 | `land` | from the line `points` to the foot. With two colours, a level gradient between the heights `from` and `to`; the first colour above it, the second below. Mixed in plain sRGB by t²(3 - 2t); 9 stops are enough |
 | `crest` | the same, but the gradient follows the line, over `r` down from it. Fill below the line, then again `band` lower in the next colour, and so on |
-| `shade` | black above the line, `alpha` × (1 - d/`r`)² at a distance d; in bands of `band` |
+| `shade` | black above the line, `alpha` × (1 - d/`r`)² at a distance d; in bands of `band`. Fill each band once, at its own darkness: many faint fills over one another are rounded away in 8 bits, or add up to too much |
 | `patch` | a grid of colours `cell` apart, `cols` to a row, blended evenly between: a small picture scaled up. Colour (0, 0) is centred on the page's corner, so the scaled picture starts half a cell outside it. A point's colour, in plain sRGB, is the sum of each colour after the first × its share, plus the first × what is left of 1. `shares` holds one string for each colour after the first: base64 of a byte a point, 255 for all |
 | `curtain` | upright strips, `band` wide, each `[x, foot, alpha]`. `stops`, each `[at, strength]`, run up from the foot, `at` in `r`; below the foot it is under 0 |
 | `mirror` | water, see below |
